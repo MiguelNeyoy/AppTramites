@@ -132,6 +132,7 @@ export function DashboardPage({
             <TramitesAlumnosView
               nivel={nivel}
               userRol={perfil?.rol}
+              userUnidadAcademicaId={perfil?.unidad_academica_id ?? null}
               refreshSignal={refreshSignal}
               onLoadingChange={setIsActiveViewLoading}
             />

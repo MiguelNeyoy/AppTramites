@@ -18,6 +18,7 @@ import {
   type ProgramaEducativoInput,
   type TipoTramiteCatalogo,
   type TipoTramiteInput,
+  type TipoTramiteRow,
   type UnidadAcademicaCatalogo,
   type UnidadAcademicaInput,
 } from './catalogosValidation'
@@ -27,6 +28,8 @@ const UNIDADES_SELECT =
 const PROGRAMAS_SELECT =
   'id, unidad_academica_id, clave_programa, nombre, activo, created_at' as const
 const TRAMITES_SELECT =
+  'id, nombre, modulo, permite_pdf, unidad_academica_id, activo, created_at' as const
+const TRAMITES_SELECT_LEGACY =
   'id, nombre, modulo, permite_pdf, activo, created_at' as const
 const PERIODOS_SELECT =
   'id, nombre, ciclo_escolar, numero_periodo, fecha_inicio, fecha_fin, activo, created_at' as const
@@ -88,24 +91,34 @@ export async function fetchTiposTramite(options?: {
   onlyActive?: boolean
   modulo?: ModuloTramite
 }): Promise<TipoTramiteCatalogo[]> {
-  let query = supabase
-    .from('tipos_tramite')
-    .select(TRAMITES_SELECT)
-    .order('id', { ascending: true })
+  const runQuery = (selectCols: string) => {
+    let query = supabase
+      .from('tipos_tramite')
+      .select(selectCols)
+      .order('id', { ascending: true })
 
-  if (options?.onlyActive) {
-    query = query.eq('activo', true)
-  }
-  if (options?.modulo) {
-    query = query.eq('modulo', options.modulo)
+    if (options?.onlyActive) {
+      query = query.eq('activo', true)
+    }
+    if (options?.modulo) {
+      query = query.eq('modulo', options.modulo)
+    }
+    return query
   }
 
-  const { data, error } = await query
+  let { data, error } = await runQuery(TRAMITES_SELECT)
+  if (error?.code === '42703') {
+    ;({ data, error } = await runQuery(TRAMITES_SELECT_LEGACY))
+  }
   if (error) {
     throw mapSupabaseError(error)
   }
 
-  return (data ?? []).map(mapTipoTramiteFromDb)
+  return (
+    (data ?? []) as unknown as (Omit<TipoTramiteRow, 'unidad_academica_id'> & {
+      unidad_academica_id?: number | null
+    })[]
+  ).map(mapTipoTramiteFromDb)
 }
 
 export async function fetchPeriodosEscolares(options?: {
@@ -421,6 +434,7 @@ export async function createTipoTramite(
       nombre: validation.data.nombre,
       modulo: validation.data.modulo,
       permite_pdf: validation.data.permitePdf,
+      unidad_academica_id: validation.data.unidadAcademicaId ?? null,
       activo: validation.data.activo,
     })
     .select(TRAMITES_SELECT)
@@ -448,6 +462,7 @@ export async function updateTipoTramite(
     nombre?: string
     modulo?: ModuloTramite
     permite_pdf?: boolean
+    unidad_academica_id?: number | null
     activo?: boolean
   } = {}
 
@@ -467,6 +482,17 @@ export async function updateTipoTramite(
   }
   if (input.permitePdf !== undefined) {
     updatePayload.permite_pdf = input.permitePdf
+  }
+  if (input.unidadAcademicaId !== undefined) {
+    const scopeId = input.unidadAcademicaId ?? null
+    if (scopeId !== null && (!Number.isInteger(scopeId) || scopeId <= 0)) {
+      throw new AppServiceError(
+        'VALIDATION_ERROR',
+        'Selecciona una unidad académica válida para el alcance del trámite.',
+        { field: 'unidadAcademicaId' }
+      )
+    }
+    updatePayload.unidad_academica_id = scopeId
   }
   if (input.activo !== undefined) {
     updatePayload.activo = input.activo

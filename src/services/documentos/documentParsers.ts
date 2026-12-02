@@ -17,6 +17,7 @@ export type TramiteTipoHint =
   | 'CERTIFICADO'
   | 'DICTAMENES_ESPECIALES'
   | 'ANULAR_FOLIO'
+  | 'MICROFILM'
   | 'DESCONOCIDO'
 
 export type DocumentSourceFormat = 'PDF' | 'XLSX' | 'IMAGE'
@@ -310,6 +311,9 @@ export function detectTipoTramiteHint(
   }
   if (/ANULAR\s+FOLIO/.test(haystack)) {
     return 'ANULAR_FOLIO'
+  }
+  if (/\bMICROFILM\b/.test(haystack)) {
+    return 'MICROFILM'
   }
   if (/\bDICTAMEN(?:ES)?\s+ESPECIAL(?:ES)?\b/.test(haystack)) {
     return 'DICTAMENES_ESPECIALES'
@@ -1279,6 +1283,8 @@ function matchTipoTramiteGeneral(
       return findByTokens(['DICTAMEN'])
     case 'ANULAR_FOLIO':
       return findByTokens(['ANULAR', 'FOLIO'])
+    case 'MICROFILM':
+      return findByTokens(['MICROFILM'])
     default:
       return null
   }

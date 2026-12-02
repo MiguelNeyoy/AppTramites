@@ -31,6 +31,7 @@ export interface TipoTramiteCatalogo {
   nombre: string
   modulo: ModuloTramite
   permitePdf: boolean
+  unidadAcademicaId?: number | null
   activo: boolean
   createdAt?: string
 }
@@ -61,7 +62,12 @@ export type ProgramaEducativoInput = Omit<
   ProgramaEducativoCatalogo,
   'id' | 'createdAt'
 >
-export type TipoTramiteInput = Omit<TipoTramiteCatalogo, 'id' | 'createdAt'>
+export type TipoTramiteInput = Omit<
+  TipoTramiteCatalogo,
+  'id' | 'createdAt' | 'unidadAcademicaId'
+> & {
+  unidadAcademicaId?: number | null
+}
 export type PeriodoEscolarInput = Omit<PeriodoEscolarCatalogo, 'id' | 'createdAt'>
 
 export interface ValidationOutcome<T> {
@@ -121,12 +127,17 @@ export function mapProgramaFromDb(
   }
 }
 
-export function mapTipoTramiteFromDb(row: TipoTramiteRow): TipoTramiteCatalogo {
+export function mapTipoTramiteFromDb(
+  row: Omit<TipoTramiteRow, 'unidad_academica_id'> & {
+    unidad_academica_id?: number | null
+  }
+): TipoTramiteCatalogo {
   return {
     id: row.id,
     nombre: row.nombre,
     modulo: row.modulo,
     permitePdf: row.permite_pdf,
+    unidadAcademicaId: row.unidad_academica_id ?? null,
     activo: row.activo,
     createdAt: row.created_at,
   }
@@ -369,15 +380,86 @@ export function validateTipoTramiteInput(
     }
   }
 
+  const unidadAcademicaId = input.unidadAcademicaId ?? null
+  if (
+    unidadAcademicaId !== null &&
+    (!Number.isInteger(unidadAcademicaId) || unidadAcademicaId <= 0)
+  ) {
+    return {
+      valid: false,
+      field: 'unidadAcademicaId',
+      error: 'Selecciona una unidad académica válida para el alcance del trámite.',
+    }
+  }
+
   return {
     valid: true,
     data: {
       nombre,
       modulo: input.modulo,
       permitePdf: Boolean(input.permitePdf),
+      unidadAcademicaId,
       activo: Boolean(input.activo),
     },
   }
+}
+
+export interface FilterTiposTramiteOptions {
+  userRol?: Enums<'rol_usuario'>
+  userUnidadAcademicaId?: number | null
+  isEditingFicha?: boolean
+  isEditingTramite?: boolean
+  editingTipoTramiteId?: number | null
+  onlyGenerales?: boolean
+}
+
+/**
+ * Filtra los tipos de tramite visibles en selectores operativos segun rol, modulo y unidad academica asignada.
+ */
+export function filterTiposTramiteForUsuario<
+  T extends {
+    id: number
+    modulo: ModuloTramite
+    unidadAcademicaId?: number | null
+  },
+>(tramites: readonly T[], options?: FilterTiposTramiteOptions): T[] {
+  const userRol = options?.userRol
+  const userUnidadId = options?.userUnidadAcademicaId ?? null
+  const isEditingFicha = Boolean(options?.isEditingFicha)
+  const isEditingTramite = Boolean(options?.isEditingTramite)
+  const editingTipoTramiteId = options?.editingTipoTramiteId ?? null
+  const onlyGenerales = Boolean(options?.onlyGenerales)
+
+  const scoped = tramites.filter((tramite) => {
+    const scopeUaId = tramite.unidadAcademicaId ?? null
+    if (scopeUaId === null) {
+      return true
+    }
+    if (
+      userRol === 'UNIDAD_ACADEMICA' &&
+      userUnidadId !== null &&
+      userUnidadId === scopeUaId
+    ) {
+      return true
+    }
+    return isEditingTramite && editingTipoTramiteId === tramite.id
+  })
+
+  if (onlyGenerales) {
+    return scoped.filter((t) => t.modulo === 'TRAMITES_GENERALES')
+  }
+  if (isEditingFicha || userRol === 'NUEVO_INGRESO') {
+    return scoped.filter((t) => t.modulo === 'NUEVO_INGRESO')
+  }
+  if (
+    isEditingTramite ||
+    userRol === 'LICENCIATURA' ||
+    userRol === 'BACHILLERATO'
+  ) {
+    return scoped.filter((t) => t.modulo === 'TRAMITES_GENERALES')
+  }
+
+  return scoped
 }
 
 export function validatePeriodoInput(

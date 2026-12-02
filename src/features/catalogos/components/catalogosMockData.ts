@@ -72,6 +72,7 @@ export function buildInitialProgramas(): ProgramaEducativoCatalogo[] {
 export function buildInitialTiposTramite(): TipoTramiteCatalogo[] {
   return TIPOS_TRAMITE_CATALOGO.map((t) => ({
     ...t,
+    unidadAcademicaId: t.unidadAcademicaId ?? null,
     activo: true,
   }))
 }

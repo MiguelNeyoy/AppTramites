@@ -4,6 +4,7 @@ import { describe, it } from 'node:test'
 import {
   deriveCicloEscolar,
   extractCiclosEscolares,
+  filterTiposTramiteForUsuario,
   formatCicloEscolarLabel,
   mapPeriodoFromDb,
   mapProgramaFromDb,
@@ -51,11 +52,25 @@ describe('catalogosValidation - mapeadores snake_case a camelCase', () => {
       nombre: 'Certificado Total',
       modulo: 'TRAMITES_GENERALES',
       permite_pdf: false,
+      unidad_academica_id: null,
       activo: true,
       created_at: '2026-01-01T00:00:00Z',
     })
     assert.equal(tramite.permitePdf, false)
     assert.equal(tramite.modulo, 'TRAMITES_GENERALES')
+    assert.equal(tramite.unidadAcademicaId, null)
+
+    const microfilm = mapTipoTramiteFromDb({
+      id: 10,
+      nombre: 'Microfilm',
+      modulo: 'TRAMITES_GENERALES',
+      permite_pdf: true,
+      unidad_academica_id: 6,
+      activo: true,
+      created_at: '2026-12-01T00:00:00Z',
+    })
+    assert.equal(microfilm.unidadAcademicaId, 6)
+    assert.equal(microfilm.permitePdf, true)
 
     const periodo = mapPeriodoFromDb({
       id: 3,
@@ -215,6 +230,137 @@ describe('catalogosValidation - validadores CRUD de catalogo', () => {
     assert.equal(
       resolvePeriodoByCicloAndNumero(periodos, '2027-2028', 2)?.id,
       4
+    )
+  })
+})
+
+describe('catalogosValidation - alcance por unidad academica en tipos de tramite', () => {
+  it('valida unidadAcademicaId opcional en validateTipoTramiteInput', () => {
+    const globalRes = validateTipoTramiteInput({
+      nombre: 'Complementarias',
+      modulo: 'TRAMITES_GENERALES',
+      permitePdf: true,
+      activo: true,
+    })
+    assert.equal(globalRes.valid, true)
+    assert.equal(globalRes.data?.unidadAcademicaId, null)
+
+    const scopedRes = validateTipoTramiteInput({
+      nombre: 'Microfilm',
+      modulo: 'TRAMITES_GENERALES',
+      permitePdf: true,
+      unidadAcademicaId: 6,
+      activo: true,
+    })
+    assert.equal(scopedRes.valid, true)
+    assert.equal(scopedRes.data?.unidadAcademicaId, 6)
+
+    const invalidZero = validateTipoTramiteInput({
+      nombre: 'Microfilm',
+      modulo: 'TRAMITES_GENERALES',
+      permitePdf: true,
+      unidadAcademicaId: 0,
+      activo: true,
+    })
+    assert.equal(invalidZero.valid, false)
+    assert.equal(invalidZero.field, 'unidadAcademicaId')
+
+    const invalidNegative = validateTipoTramiteInput({
+      nombre: 'Microfilm',
+      modulo: 'TRAMITES_GENERALES',
+      permitePdf: true,
+      unidadAcademicaId: -3,
+      activo: true,
+    })
+    assert.equal(invalidNegative.valid, false)
+    assert.equal(invalidNegative.field, 'unidadAcademicaId')
+  })
+
+  it('filtra Microfilm exclusivamente para UNIDAD_ACADEMICA asignada a la unidad 4800', () => {
+    const tramites = [
+      { id: 1, nombre: 'Certificado', modulo: 'TRAMITES_GENERALES' as const, unidadAcademicaId: null },
+      { id: 9, nombre: 'Fichas de nuevo ingreso', modulo: 'NUEVO_INGRESO' as const, unidadAcademicaId: null },
+      { id: 10, nombre: 'Microfilm', modulo: 'TRAMITES_GENERALES' as const, unidadAcademicaId: 6 },
+    ]
+
+    const dianaCapture = filterTiposTramiteForUsuario(tramites, {
+      userRol: 'UNIDAD_ACADEMICA',
+      userUnidadAcademicaId: 6,
+    })
+    assert.deepEqual(
+      dianaCapture.map((t) => t.id),
+      [1, 9, 10]
+    )
+
+    const dianaGenerales = filterTiposTramiteForUsuario(tramites, {
+      userRol: 'UNIDAD_ACADEMICA',
+      userUnidadAcademicaId: 6,
+      onlyGenerales: true,
+    })
+    assert.deepEqual(
+      dianaGenerales.map((t) => t.id),
+      [1, 10]
+    )
+
+    const adminCapture = filterTiposTramiteForUsuario(tramites, {
+      userRol: 'ADMIN',
+      userUnidadAcademicaId: null,
+    })
+    assert.deepEqual(
+      adminCapture.map((t) => t.id),
+      [1, 9]
+    )
+
+    const adminFilter = filterTiposTramiteForUsuario(tramites, {
+      userRol: 'ADMIN',
+      onlyGenerales: true,
+    })
+    assert.deepEqual(
+      adminFilter.map((t) => t.id),
+      [1]
+    )
+
+    const adminEditingMicrofilm = filterTiposTramiteForUsuario(tramites, {
+      userRol: 'ADMIN',
+      isEditingTramite: true,
+      editingTipoTramiteId: 10,
+    })
+    assert.deepEqual(
+      adminEditingMicrofilm.map((t) => t.id),
+      [1, 10]
+    )
+
+    const licenciatura = filterTiposTramiteForUsuario(tramites, {
+      userRol: 'LICENCIATURA',
+    })
+    assert.deepEqual(
+      licenciatura.map((t) => t.id),
+      [1]
+    )
+
+    const bachillerato = filterTiposTramiteForUsuario(tramites, {
+      userRol: 'BACHILLERATO',
+    })
+    assert.deepEqual(
+      bachillerato.map((t) => t.id),
+      [1]
+    )
+
+    const nuevoIngreso = filterTiposTramiteForUsuario(tramites, {
+      userRol: 'NUEVO_INGRESO',
+    })
+    assert.deepEqual(
+      nuevoIngreso.map((t) => t.id),
+      [9]
+    )
+
+    const otraUa = filterTiposTramiteForUsuario(tramites, {
+      userRol: 'UNIDAD_ACADEMICA',
+      userUnidadAcademicaId: 7,
+    })
+    assert.deepEqual(
+      otraUa.map((t) => t.id),
+      [1, 9]
     )
   })
 })

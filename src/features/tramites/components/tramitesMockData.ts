@@ -22,6 +22,7 @@ export interface TipoTramiteOption {
   nombre: string
   modulo: 'TRAMITES_GENERALES' | 'NUEVO_INGRESO'
   permitePdf: boolean
+  unidadAcademicaId?: number | null
 }
 
 export interface EstadoTramiteMeta {
@@ -108,15 +109,16 @@ export const PROGRAMAS_EDUCATIVOS_CATALOGO: ProgramaEducativoOption[] = [
 ]
 
 export const TIPOS_TRAMITE_CATALOGO: TipoTramiteOption[] = [
-  { id: 1, nombre: 'Exámenes especiales', modulo: 'TRAMITES_GENERALES', permitePdf: false },
-  { id: 2, nombre: 'Certificado', modulo: 'TRAMITES_GENERALES', permitePdf: false },
-  { id: 3, nombre: 'Convalidación', modulo: 'TRAMITES_GENERALES', permitePdf: false },
-  { id: 4, nombre: 'Dictámenes especiales', modulo: 'TRAMITES_GENERALES', permitePdf: false },
-  { id: 5, nombre: 'Complementarias', modulo: 'TRAMITES_GENERALES', permitePdf: true },
-  { id: 6, nombre: 'Anular Folio', modulo: 'TRAMITES_GENERALES', permitePdf: true },
-  { id: 7, nombre: 'Corrección de calificación', modulo: 'TRAMITES_GENERALES', permitePdf: false },
-  { id: 8, nombre: 'Migración de calificaciones', modulo: 'TRAMITES_GENERALES', permitePdf: false },
-  { id: 9, nombre: 'Fichas de nuevo ingreso', modulo: 'NUEVO_INGRESO', permitePdf: false },
+  { id: 1, nombre: 'Exámenes especiales', modulo: 'TRAMITES_GENERALES', permitePdf: false, unidadAcademicaId: null },
+  { id: 2, nombre: 'Certificado', modulo: 'TRAMITES_GENERALES', permitePdf: false, unidadAcademicaId: null },
+  { id: 3, nombre: 'Convalidación', modulo: 'TRAMITES_GENERALES', permitePdf: false, unidadAcademicaId: null },
+  { id: 4, nombre: 'Dictámenes especiales', modulo: 'TRAMITES_GENERALES', permitePdf: false, unidadAcademicaId: null },
+  { id: 5, nombre: 'Complementarias', modulo: 'TRAMITES_GENERALES', permitePdf: true, unidadAcademicaId: null },
+  { id: 6, nombre: 'Anular Folio', modulo: 'TRAMITES_GENERALES', permitePdf: true, unidadAcademicaId: null },
+  { id: 7, nombre: 'Corrección de calificación', modulo: 'TRAMITES_GENERALES', permitePdf: false, unidadAcademicaId: null },
+  { id: 8, nombre: 'Migración de calificaciones', modulo: 'TRAMITES_GENERALES', permitePdf: false, unidadAcademicaId: null },
+  { id: 9, nombre: 'Fichas de nuevo ingreso', modulo: 'NUEVO_INGRESO', permitePdf: false, unidadAcademicaId: null },
+  { id: 10, nombre: 'Microfilm', modulo: 'TRAMITES_GENERALES', permitePdf: true, unidadAcademicaId: 6 },
 ]
 
 export function buildInitialTramitesAlumnosMock(): TramiteAlumnoRecord[] {

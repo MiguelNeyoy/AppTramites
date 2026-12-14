@@ -22,6 +22,7 @@ export {
 export {
   deriveCicloEscolar,
   extractCiclosEscolares,
+  filterTiposTramiteForUsuario,
   formatCicloEscolarLabel,
   mapPeriodoFromDb,
   mapProgramaFromDb,
@@ -33,6 +34,7 @@ export {
   validateTipoTramiteInput,
   validateUnidadInput,
   type CatalogosSnapshot,
+  type FilterTiposTramiteOptions,
   type ModuloTramite,
   type NivelEducativo,
   type PeriodoEscolarCatalogo,

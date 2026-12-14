@@ -182,17 +182,23 @@ isOneToOne: false
                   ]
                 },"tipos_tramite": {
                   Row: {
-                    "activo": boolean,"created_at": string,"id": number,"modulo": Database["public"]['Enums']["modulo_tramite"],"nombre": string,"permite_pdf": boolean
+                    "activo": boolean,"created_at": string,"id": number,"modulo": Database["public"]['Enums']["modulo_tramite"],"nombre": string,"permite_pdf": boolean,"unidad_academica_id": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo"?: boolean,"created_at"?: string,"id"?: number,"modulo"?: Database["public"]['Enums']["modulo_tramite"],"nombre": string,"permite_pdf"?: boolean
+                    "activo"?: boolean,"created_at"?: string,"id"?: number,"modulo"?: Database["public"]['Enums']["modulo_tramite"],"nombre": string,"permite_pdf"?: boolean,"unidad_academica_id"?: number | null
                   }
                   Update: {
-                    "activo"?: boolean,"created_at"?: string,"id"?: number,"modulo"?: Database["public"]['Enums']["modulo_tramite"],"nombre"?: string,"permite_pdf"?: boolean
+                    "activo"?: boolean,"created_at"?: string,"id"?: number,"modulo"?: Database["public"]['Enums']["modulo_tramite"],"nombre"?: string,"permite_pdf"?: boolean,"unidad_academica_id"?: number | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "tipos_tramite_unidad_academica_id_fkey"
+      columns: ["unidad_academica_id"]
+isOneToOne: false
+      referencedRelation: "unidades_academicas"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"tramites_alumnos": {
                   Row: {

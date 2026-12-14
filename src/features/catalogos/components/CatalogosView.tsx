@@ -712,6 +712,9 @@ export function CatalogosView({
                       Módulo
                     </TableHead>
                     <TableHead className="h-9 text-[10px] font-semibold uppercase tracking-widest">
+                      Alcance
+                    </TableHead>
+                    <TableHead className="h-9 text-[10px] font-semibold uppercase tracking-widest">
                       Respaldo PDF
                     </TableHead>
                     <TableHead className="h-9 text-[10px] font-semibold uppercase tracking-widest">
@@ -726,14 +729,18 @@ export function CatalogosView({
                   {tramitesFiltered.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={6}
+                        colSpan={7}
                         className="py-10 text-center text-xs text-muted-foreground"
                       >
                         No hay tipos de trámite que coincidan con el filtro.
                       </TableCell>
                     </TableRow>
                   ) : (
-                    tramitesFiltered.map((tramite) => (
+                    tramitesFiltered.map((tramite) => {
+                      const unidadScope = tramite.unidadAcademicaId
+                        ? unidades.find((u) => u.id === tramite.unidadAcademicaId)
+                        : undefined
+                      return (
                       <TableRow
                         key={tramite.id}
                         className={cn(
@@ -766,6 +773,27 @@ export function CatalogosView({
                               ? 'Nuevo Ingreso'
                               : 'Trámites Generales'}
                           </Badge>
+                        </TableCell>
+                        <TableCell className="py-2">
+                          {unidadScope ? (
+                            <Badge
+                              variant="outline"
+                              className="border-primary/25 bg-primary/10 font-mono text-[10px] font-medium text-primary"
+                            >
+                              Exclusivo · UA {unidadScope.claveUa}
+                            </Badge>
+                          ) : tramite.unidadAcademicaId ? (
+                            <Badge
+                              variant="outline"
+                              className="border-primary/25 bg-primary/10 font-mono text-[10px] font-medium text-primary"
+                            >
+                              Exclusivo · UA #{tramite.unidadAcademicaId}
+                            </Badge>
+                          ) : (
+                            <span className="text-[11px] text-muted-foreground">
+                              Global
+                            </span>
+                          )}
                         </TableCell>
                         <TableCell className="py-2">
                           {tramite.permitePdf ? (
@@ -821,7 +849,8 @@ export function CatalogosView({
                           </div>
                         </TableCell>
                       </TableRow>
-                    ))
+                      )
+                    })
                   )}
                 </TableBody>
               </Table>
@@ -979,6 +1008,7 @@ export function CatalogosView({
         open={tramiteModalOpen}
         onOpenChange={setTramiteModalOpen}
         initialData={editingTramite}
+        unidades={unidades}
         onSave={handleSaveTramite}
       />
 

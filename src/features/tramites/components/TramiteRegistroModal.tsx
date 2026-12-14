@@ -34,10 +34,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { NivelFilter } from '@/features/dashboard/types'
-import type {
-  ProgramaEducativoCatalogo,
-  TipoTramiteCatalogo,
-  UnidadAcademicaCatalogo,
+import {
+  filterTiposTramiteForUsuario,
+  type ProgramaEducativoCatalogo,
+  type TipoTramiteCatalogo,
+  type UnidadAcademicaCatalogo,
 } from '@/services/catalogos'
 import {
   extractDocumentFromFile,
@@ -80,6 +81,7 @@ interface TramiteRegistroModalProps {
   onOpenChange: (open: boolean) => void
   nivel: NivelFilter
   userRol?: RolUsuario
+  userUnidadAcademicaId?: number | null
   defaultModulo?: 'TRAMITES_GENERALES' | 'NUEVO_INGRESO'
   periodoId?: number
   unidadesCatalogo?: UnidadAcademicaCatalogo[]
@@ -180,6 +182,7 @@ export function TramiteRegistroModal({
   onOpenChange,
   nivel,
   userRol,
+  userUnidadAcademicaId,
   defaultModulo,
   periodoId = 1,
   unidadesCatalogo,
@@ -218,19 +221,24 @@ export function TramiteRegistroModal({
     [tiposTramiteCatalogo]
   )
 
-  const tramitesDisponibles = React.useMemo(() => {
-    if (isEditingFicha || userRol === 'NUEVO_INGRESO') {
-      return tramitesBase.filter((t) => t.modulo === 'NUEVO_INGRESO')
-    }
-    if (
-      isEditingTramite ||
-      userRol === 'LICENCIATURA' ||
-      userRol === 'BACHILLERATO'
-    ) {
-      return tramitesBase.filter((t) => t.modulo === 'TRAMITES_GENERALES')
-    }
-    return tramitesBase
-  }, [isEditingFicha, isEditingTramite, tramitesBase, userRol])
+  const tramitesDisponibles = React.useMemo(
+    () =>
+      filterTiposTramiteForUsuario(tramitesBase, {
+        userRol,
+        userUnidadAcademicaId,
+        isEditingFicha,
+        isEditingTramite,
+        editingTipoTramiteId: initialTramite?.tipoTramiteId ?? null,
+      }),
+    [
+      initialTramite?.tipoTramiteId,
+      isEditingFicha,
+      isEditingTramite,
+      tramitesBase,
+      userRol,
+      userUnidadAcademicaId,
+    ]
+  )
 
   const [tipoTramiteId, setTipoTramiteId] = React.useState<string>(() =>
     resolveDefaultTramiteId(

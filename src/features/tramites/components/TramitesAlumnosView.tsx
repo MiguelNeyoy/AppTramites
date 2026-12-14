@@ -46,6 +46,7 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import type { NivelFilter } from '@/features/dashboard/types'
+import { filterTiposTramiteForUsuario } from '@/services/catalogos'
 import type { RolUsuario } from '@/services/login'
 import {
   formatFolioBadge,
@@ -64,6 +65,7 @@ import {
 interface TramitesAlumnosViewProps {
   nivel: NivelFilter
   userRol?: RolUsuario
+  userUnidadAcademicaId?: number | null
   refreshSignal?: number
   onLoadingChange?: (loading: boolean) => void
 }
@@ -71,6 +73,7 @@ interface TramitesAlumnosViewProps {
 export function TramitesAlumnosView({
   nivel,
   userRol,
+  userUnidadAcademicaId,
   refreshSignal,
   onLoadingChange,
 }: TramitesAlumnosViewProps) {
@@ -174,8 +177,13 @@ export function TramitesAlumnosView({
   )
 
   const tiposGenerales = React.useMemo(
-    () => tiposTramite.filter((t) => t.modulo === 'TRAMITES_GENERALES'),
-    [tiposTramite]
+    () =>
+      filterTiposTramiteForUsuario(tiposTramite, {
+        userRol,
+        userUnidadAcademicaId,
+        onlyGenerales: true,
+      }),
+    [tiposTramite, userRol, userUnidadAcademicaId]
   )
 
   const handleConfirmDelete = async () => {
@@ -614,6 +622,7 @@ export function TramitesAlumnosView({
         onOpenChange={setModalOpen}
         nivel={nivel}
         userRol={userRol}
+        userUnidadAcademicaId={userUnidadAcademicaId}
         periodoId={selectedPeriodoId}
         unidadesCatalogo={unidades}
         programasCatalogo={programas}

@@ -362,6 +362,7 @@ interface TramiteCatalogoModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialData: TipoTramiteCatalogo | null
+  unidades?: UnidadAcademicaCatalogo[]
   onSave: (
     payload: TipoTramiteInput,
     editId?: number
@@ -372,6 +373,7 @@ export function TramiteCatalogoModal({
   open,
   onOpenChange,
   initialData,
+  unidades = [],
   onSave,
 }: TramiteCatalogoModalProps) {
   const [nombre, setNombre] = React.useState(initialData?.nombre ?? '')
@@ -379,16 +381,22 @@ export function TramiteCatalogoModal({
     initialData?.modulo ?? 'TRAMITES_GENERALES'
   )
   const [permitePdf, setPermitePdf] = React.useState(initialData?.permitePdf ?? false)
+  const [unidadAcademicaId, setUnidadAcademicaId] = React.useState<string>(
+    initialData?.unidadAcademicaId ? String(initialData.unidadAcademicaId) : 'GLOBAL'
+  )
   const [activo, setActivo] = React.useState(initialData?.activo ?? true)
 
   const isEditing = Boolean(initialData)
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    const parsedUnidadId =
+      unidadAcademicaId === 'GLOBAL' ? null : Number(unidadAcademicaId)
     const validation = validateTipoTramiteInput({
       nombre,
       modulo,
       permitePdf,
+      unidadAcademicaId: parsedUnidadId,
       activo,
     })
     if (!validation.valid || !validation.data) {
@@ -463,6 +471,40 @@ export function TramiteCatalogoModal({
                   </SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="tram-alcance"
+                className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground"
+              >
+                Alcance por Unidad Académica
+              </Label>
+              <Select
+                value={unidadAcademicaId}
+                onValueChange={setUnidadAcademicaId}
+              >
+                <SelectTrigger id="tram-alcance" className="h-9 bg-background text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="GLOBAL" className="text-xs">
+                    Global (visible para todos los usuarios generales)
+                  </SelectItem>
+                  {unidades.map((ua) => (
+                    <SelectItem
+                      key={ua.id}
+                      value={String(ua.id)}
+                      className="text-xs"
+                    >
+                      Exclusivo UA {ua.claveUa} - {ua.nombre}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] text-muted-foreground">
+                Si eliges una unidad específica, el trámite solo aparecerá en el selector de captura para su usuario asignado.
+              </p>
             </div>
 
             <div className="flex items-center justify-between rounded-lg border border-border bg-secondary/30 px-3 py-2.5">

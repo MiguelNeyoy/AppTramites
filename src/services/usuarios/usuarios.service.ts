@@ -16,12 +16,16 @@ const PERFIL_SELECT =
   'id, email, nombre, rol, unidad_academica_id, activo, created_at, updated_at' as const
 
 function createEphemeralSignUpClient() {
-  const rawUrl = import.meta.env.VITE_SUPABASE_URL
+  const rawUrl = (import.meta.env.VITE_SUPABASE_URL ?? '').trim()
   const supabaseUrl =
     rawUrl === 'auto' && typeof window !== 'undefined'
       ? window.location.origin
-      : rawUrl
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+      : rawUrl.replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '')
+  const supabaseAnonKey = (
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
+    import.meta.env.VITE_SUPABASE_ANON_KEY ??
+    ''
+  ).trim()
 
   if (!supabaseUrl || !supabaseAnonKey) {
     throw new AppServiceError(
